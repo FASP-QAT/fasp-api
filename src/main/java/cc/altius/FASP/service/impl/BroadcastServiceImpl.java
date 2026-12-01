@@ -243,9 +243,6 @@ public class BroadcastServiceImpl implements BroadcastService {
     }
 
     private String buildEmailHtml(String rawBody, EmailCategory category, String baseUrl) {
-        String cleanBase = baseUrl != null ? baseUrl.replaceAll("/#.*$", "").replaceAll("/+$", "") : "https://qat.quantificationanalytics.org";
-        String unsubUrl = cleanBase + "/#/unsubscribe";
-
         boolean isCommunity = (category != null && (category.getCategoryId() == 2 || "COMMUNITY".equalsIgnoreCase(category.getCategoryCode()) || category.isAllowOptOut()));
         String headerTitle = isCommunity ? "QAT Community Update" : "QAT System Update";
 
@@ -254,14 +251,12 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .append("This is an automated broadcast message. For questions or support, submit a ")
                 .append("<a href=\"").append(HELPDESK_PORTAL_URL).append("\" style=\"color: #0066cc; text-decoration: none;\">QAT helpdesk ticket</a>")
                 .append(" or email the QAT Management Team at ")
-                .append("<a href=\"mailto:").append(QMT_EMAIL).append("\" style=\"color: #0066cc; text-decoration: none;\">").append(QMT_EMAIL).append("</a>. ")
-                .append("Do NOT reply to this message, as this inbox is unmonitored.")
+                .append("<a href=\"mailto:").append(QMT_EMAIL).append("\" style=\"color: #0066cc; text-decoration: none;\">").append(QMT_EMAIL).append("</a>.")
                 .append("</p>");
 
         if (isCommunity) {
             footerSb.append("<p style=\"margin: 0; color: #64748b;\">")
-                    .append("You're receiving this QAT community update based on your notification settings. To change them, go to your User Profile or ")
-                    .append("<a href=\"").append(unsubUrl).append("\" style=\"color: #0066cc; text-decoration: none;\">update email preferences here</a>.")
+                    .append("You're receiving this QAT community update based on your notification settings. To change them, go to your User Profile in QAT.")
                     .append("</p>");
         } else {
             footerSb.append("<p style=\"margin: 0; color: #64748b;\">")
@@ -275,17 +270,19 @@ public class BroadcastServiceImpl implements BroadcastService {
         html.append("<!--[if mso]><style type=\"text/css\">body, table, td {font-family: Arial, Helvetica, sans-serif !important;}</style><![endif]-->");
         html.append("<style>");
         html.append("body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333333; margin: 0; padding: 0; background-color: #f7f9fa; }");
-        html.append(".main-table { width: 100%; max-width: 680px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; border-collapse: separate; }");
+        html.append(".main-table { width: 100%; max-width: 680px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; border-collapse: separate; }");
         html.append(".header-cell { background-color: #002f6c; color: #ffffff; padding: 20px 28px; }");
         html.append(".content-cell { padding: 28px; font-size: 15px; color: #333333; line-height: 1.6; }");
         html.append(".footer-cell { background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 28px; font-size: 12px; color: #64748b; line-height: 1.5; }");
         html.append(".footer-cell a { color: #0066cc; text-decoration: none; }");
         html.append(".footer-cell a:hover { text-decoration: underline; }");
         html.append("</style></head><body style=\"margin: 0; padding: 0; background-color: #f7f9fa;\">");
+        html.append("<table width=\"100%\" bgcolor=\"#f7f9fa\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width: 100%; background-color: #f7f9fa;\">");
+        html.append("<tr><td align=\"center\" style=\"padding: 20px 10px;\">");
         html.append("<!--[if (gte mso 9)|(IE)]>");
-        html.append("<table width=\"680\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:680px; margin:20px auto;\"><tr><td>");
+        html.append("<table width=\"680\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:680px;\"><tr><td width=\"680\">");
         html.append("<![endif]-->");
-        html.append("<table class=\"main-table\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width: 100%; max-width: 680px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; border-collapse: separate;\">");
+        html.append("<table class=\"main-table\" width=\"100%\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width: 100%; max-width: 680px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; border-collapse: separate;\">");
         html.append("<tr>");
         html.append("<td class=\"header-cell\" bgcolor=\"#002f6c\" style=\"background-color: #002f6c; color: #ffffff; padding: 20px 28px; border-top-left-radius: 8px; border-top-right-radius: 8px;\">");
         html.append("<h2 style=\"margin: 0; font-size: 20px; font-weight: 600; color: #ffffff; letter-spacing: 0.5px;\">").append(headerTitle).append("</h2>");
@@ -305,6 +302,7 @@ public class BroadcastServiceImpl implements BroadcastService {
         html.append("<!--[if (gte mso 9)|(IE)]>");
         html.append("</td></tr></table>");
         html.append("<![endif]-->");
+        html.append("</td></tr></table>");
         html.append("</body></html>");
         return html.toString();
     }
