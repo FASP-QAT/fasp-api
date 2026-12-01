@@ -385,7 +385,7 @@ public class BroadcastDaoImpl implements BroadcastDao {
                 + "FROM ap_broadcast_message b "
                 + "LEFT JOIN vw_email_category c ON b.CATEGORY_ID = c.CATEGORY_ID "
                 + "LEFT JOIN us_user u ON b.CREATED_BY = u.USER_ID "
-                + "ORDER BY b.BROADCAST_ID DESC LIMIT 100";
+                + "ORDER BY b.CREATED_DATE DESC, b.BROADCAST_ID DESC LIMIT 100";
 
         return this.jdbcTemplate.query(sql, new RowMapper<BroadcastMessage>() {
             @Override
