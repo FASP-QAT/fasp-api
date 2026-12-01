@@ -411,6 +411,22 @@ public class UserDaoImpl implements UserDao {
         return userId;
     }
 
+    /**
+     * Excludes users who have any role that the current user is not allowed to create.
+     */
+    private void addCanCreateRoleFilter(StringBuilder sb) {
+        sb.append(" AND NOT EXISTS ( "
+                + "    SELECT 1 FROM us_user_role ur_check "
+                + "    WHERE ur_check.`USER_ID` = ul.`USER_ID` "
+                + "    AND ur_check.`ROLE_ID` NOT IN ( "
+                + "        SELECT ccr.`CAN_CREATE_ROLE` "
+                + "        FROM us_user_role ur_cur "
+                + "        INNER JOIN us_can_create_role ccr ON ur_cur.`ROLE_ID` = ccr.`ROLE_ID` "
+                + "        WHERE ur_cur.`USER_ID` = :curUser "
+                + "    ) "
+                + ") ");
+    }
+
     @Override
     public List<User> getUserList(CustomUserDetails curUser) {
         String showInternalUsersString = "SELECT IF(COUNT(*)>0,1,0) `showInternalUsers` FROM us_user_role ur WHERE ur.ROLE_ID IN ('ROLE_INTERNAL_USER', 'ROLE_APPLICATION_ADMIN', 'ROLE_REALM_ADMIN') AND ur.USER_ID=:curUser ";
@@ -437,6 +453,7 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers)) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
+        addCanCreateRoleFilter(sb1);
         StringBuilder sb = new StringBuilder("SELECT "
                 + "    u.`USER_ID`, u.`USERNAME`, u.`EMAIL_ID`, u.`ORG_AND_COUNTRY`, u.`PASSWORD`, "
                 + "    u.`FAILED_ATTEMPTS`, u.`LAST_LOGIN_DATE`, u.`DEFAULT_MODULE_ID`, u.`DEFAULT_THEME_ID`, "
@@ -496,6 +513,7 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers)) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
+        addCanCreateRoleFilter(sb1);
         StringBuilder sb = new StringBuilder("SELECT "
                 + "    u.`USER_ID`, u.`USERNAME`, u.`EMAIL_ID`, u.`ORG_AND_COUNTRY`, u.`PASSWORD`, "
                 + "    u.`FAILED_ATTEMPTS`, u.`LAST_LOGIN_DATE`, u.`DEFAULT_MODULE_ID`, u.`DEFAULT_THEME_ID`, "
@@ -962,6 +980,7 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
+        addCanCreateRoleFilter(sb1);
 
         StringBuilder sb = new StringBuilder("SELECT "
                 + "   acl.USER_ACL_ID, u.`USER_ID`, u.`USERNAME`, u.ORG_AND_COUNTRY, u.ACTIVE, "
