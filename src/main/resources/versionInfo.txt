@@ -1,3 +1,11 @@
+APP Version: 2.140.5880
+Front End Version: 14124
+Date: 2026-12-01
+QAT-6741
+QAT-6736
+QAT-6726
+QAT-6572
+
 APP Version: 2.139.5878
 Front End Version: 14118
 Date: 2026-11-17
