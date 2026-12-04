@@ -41,6 +41,7 @@ import cc.altius.utils.DateUtils;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -413,26 +414,50 @@ public class UserDaoImpl implements UserDao {
      * Restricts the user query to only users that the current user can edit
      * (matching {@code AclService.canEditUser} role and ACL scope rules).
      */
-    private void addCanEditUserFilter(StringBuilder sb, Map<String, Object> params, CustomUserDetails curUser) {
-        sb.append(" AND NOT EXISTS ( "
+    private void addCanEditUserFilter(StringBuilder sb1, Map<String, Object> params, CustomUserDetails curUser) {
+        Set<String> curRoleIds = curUser.getRoles().stream().map(Role::getRoleId).collect(Collectors.toSet());
+        Map<String, List<String>> canCreateRoleMap = new HashMap<>();
+        Set<String> allAllowedRoles = new HashSet<>();
+        if (!curRoleIds.isEmpty()) {
+            String ccrSql = "SELECT ccr.`ROLE_ID`, ccr.`CAN_CREATE_ROLE` FROM us_can_create_role ccr WHERE ccr.`ROLE_ID` IN (:curRoleIds)";
+            Map<String, Object> ccrParams = new HashMap<>();
+            ccrParams.put("curRoleIds", new ArrayList<>(curRoleIds));
+            this.namedParameterJdbcTemplate.query(ccrSql, ccrParams, rs -> {
+                String rId = rs.getString("ROLE_ID");
+                String canCreate = rs.getString("CAN_CREATE_ROLE");
+                canCreateRoleMap.computeIfAbsent(rId, k -> new ArrayList<>()).add(canCreate);
+                allAllowedRoles.add(canCreate);
+            });
+        }
+
+        String innerQuery = sb1.toString();
+        sb1.setLength(0);
+        if (allAllowedRoles.isEmpty()) {
+            sb1.append("SELECT ul_edit.`USER_ID` FROM (").append(innerQuery).append(") ul_edit WHERE FALSE");
+            return;
+        }
+
+        params.put("allAllowedRoles", new ArrayList<>(allAllowedRoles));
+        sb1.append("SELECT ul_edit.`USER_ID` FROM (").append(innerQuery).append(") ul_edit "
+                + "WHERE NOT EXISTS ( "
                 + "    SELECT 1 FROM us_user_role ur_check "
-                + "    WHERE ur_check.`USER_ID` = ul.`USER_ID` "
-                + "    AND ur_check.`ROLE_ID` NOT IN ( "
-                + "        SELECT ccr.`CAN_CREATE_ROLE` "
-                + "        FROM us_user_role ur_cur "
-                + "        INNER JOIN us_can_create_role ccr ON ur_cur.`ROLE_ID` = ccr.`ROLE_ID` "
-                + "        WHERE ur_cur.`USER_ID` = :curUser "
-                + "    ) "
+                + "    WHERE ur_check.`USER_ID` = ul_edit.`USER_ID` "
+                + "    AND ur_check.`ROLE_ID` NOT IN (:allAllowedRoles) "
                 + ") ");
+
         StringBuilder aclCheckSb = new StringBuilder();
         aclCheckSb.append(" AND NOT EXISTS ( "
                 + "    SELECT 1 FROM us_user_acl check_acl "
-                + "    WHERE check_acl.`USER_ID` = ul.`USER_ID` "
+                + "    WHERE check_acl.`USER_ID` = ul_edit.`USER_ID` "
                 + "    AND NOT (FALSE ");
         int count = 1;
         for (UserAcl curUserAcl : curUser.getAclList()) {
+            List<String> allowedForRole = canCreateRoleMap.get(curUserAcl.getRoleId());
+            if (allowedForRole == null || allowedForRole.isEmpty()) {
+                continue;
+            }
             aclCheckSb.append(" OR ( "
-                    + "        EXISTS (SELECT 1 FROM us_can_create_role ccr WHERE ccr.`ROLE_ID` = :editRoleId" + count + " AND ccr.`CAN_CREATE_ROLE` = check_acl.`ROLE_ID`) "
+                    + "        check_acl.`ROLE_ID` IN (:editRoles" + count + ") "
                     + "        AND (:editRealmCountryId" + count + " = -1 OR IFNULL(check_acl.`REALM_COUNTRY_ID`, -1) = :editRealmCountryId" + count + ") "
                     + "        AND (:editHealthAreaId" + count + " = -1 OR IFNULL(check_acl.`HEALTH_AREA_ID`, -1) = :editHealthAreaId" + count + ") "
                     + "        AND (:editOrganisationId" + count + " = -1 OR IFNULL(check_acl.`ORGANISATION_ID`, -1) = :editOrganisationId" + count + ") "
@@ -440,7 +465,7 @@ public class UserDaoImpl implements UserDao {
                     + "        AND (:editFundingSourceId" + count + " = -1 OR IFNULL(check_acl.`FUNDING_SOURCE_ID`, -1) = :editFundingSourceId" + count + ") "
                     + "        AND (:editProcurementAgentId" + count + " = -1 OR IFNULL(check_acl.`PROCUREMENT_AGENT_ID`, -1) = :editProcurementAgentId" + count + ") "
                     + "    ) ");
-            params.put("editRoleId" + count, curUserAcl.getRoleId());
+            params.put("editRoles" + count, allowedForRole);
             params.put("editRealmCountryId" + count, curUserAcl.getRealmCountryId());
             params.put("editHealthAreaId" + count, curUserAcl.getHealthAreaId());
             params.put("editOrganisationId" + count, curUserAcl.getOrganisationId());
@@ -451,7 +476,7 @@ public class UserDaoImpl implements UserDao {
         }
         aclCheckSb.append("    ) "
                 + ") ");
-        sb.append(aclCheckSb);
+        sb1.append(aclCheckSb);
     }
 
     @Override
@@ -987,12 +1012,12 @@ public class UserDaoImpl implements UserDao {
                 + "    LEFT JOIN us_user_role ur ON ul.`USER_ID`=ur.`USER_ID` "
                 + "    LEFT JOIN us_user_acl acl ON ul.`USER_ID`=acl.`USER_ID` AND ur.`ROLE_ID`=acl.`ROLE_ID` "
                 + "    WHERE "
-                + "        ("
+                + "        (("
                 + "            :showInternalUsers = 0"
                 + "            AND NOT FIND_IN_SET('ROLE_INTERNAL_USER', ul.`ROLE_LIST`) "
                 + "            AND NOT FIND_IN_SET('ROLE_APPLICATION_ADMIN', ul.`ROLE_LIST`) "
                 + "        ) OR "
-                + "        (:showInternalUsers) ");
+                + "        (:showInternalUsers)) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
         addCanEditUserFilter(sb1, params, curUser);
