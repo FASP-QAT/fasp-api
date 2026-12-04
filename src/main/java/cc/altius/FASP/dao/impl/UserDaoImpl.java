@@ -410,9 +410,10 @@ public class UserDaoImpl implements UserDao {
     }
 
     /**
-     * Excludes users who have any role that the current user is not allowed to create.
+     * Restricts the user query to only users that the current user can edit
+     * (matching {@code AclService.canEditUser} role and ACL scope rules).
      */
-    private void addCanCreateRoleFilter(StringBuilder sb) {
+    private void addCanEditUserFilter(StringBuilder sb, Map<String, Object> params, CustomUserDetails curUser) {
         sb.append(" AND NOT EXISTS ( "
                 + "    SELECT 1 FROM us_user_role ur_check "
                 + "    WHERE ur_check.`USER_ID` = ul.`USER_ID` "
@@ -423,6 +424,34 @@ public class UserDaoImpl implements UserDao {
                 + "        WHERE ur_cur.`USER_ID` = :curUser "
                 + "    ) "
                 + ") ");
+        StringBuilder aclCheckSb = new StringBuilder();
+        aclCheckSb.append(" AND NOT EXISTS ( "
+                + "    SELECT 1 FROM us_user_acl check_acl "
+                + "    WHERE check_acl.`USER_ID` = ul.`USER_ID` "
+                + "    AND NOT (FALSE ");
+        int count = 1;
+        for (UserAcl curUserAcl : curUser.getAclList()) {
+            aclCheckSb.append(" OR ( "
+                    + "        EXISTS (SELECT 1 FROM us_can_create_role ccr WHERE ccr.`ROLE_ID` = :editRoleId" + count + " AND ccr.`CAN_CREATE_ROLE` = check_acl.`ROLE_ID`) "
+                    + "        AND (:editRealmCountryId" + count + " = -1 OR IFNULL(check_acl.`REALM_COUNTRY_ID`, -1) = :editRealmCountryId" + count + ") "
+                    + "        AND (:editHealthAreaId" + count + " = -1 OR IFNULL(check_acl.`HEALTH_AREA_ID`, -1) = :editHealthAreaId" + count + ") "
+                    + "        AND (:editOrganisationId" + count + " = -1 OR IFNULL(check_acl.`ORGANISATION_ID`, -1) = :editOrganisationId" + count + ") "
+                    + "        AND (:editProgramId" + count + " = -1 OR IFNULL(check_acl.`PROGRAM_ID`, -1) = :editProgramId" + count + ") "
+                    + "        AND (:editFundingSourceId" + count + " = -1 OR IFNULL(check_acl.`FUNDING_SOURCE_ID`, -1) = :editFundingSourceId" + count + ") "
+                    + "        AND (:editProcurementAgentId" + count + " = -1 OR IFNULL(check_acl.`PROCUREMENT_AGENT_ID`, -1) = :editProcurementAgentId" + count + ") "
+                    + "    ) ");
+            params.put("editRoleId" + count, curUserAcl.getRoleId());
+            params.put("editRealmCountryId" + count, curUserAcl.getRealmCountryId());
+            params.put("editHealthAreaId" + count, curUserAcl.getHealthAreaId());
+            params.put("editOrganisationId" + count, curUserAcl.getOrganisationId());
+            params.put("editProgramId" + count, curUserAcl.getProgramId());
+            params.put("editFundingSourceId" + count, curUserAcl.getFundingSourceId());
+            params.put("editProcurementAgentId" + count, curUserAcl.getProcurementAgentId());
+            count++;
+        }
+        aclCheckSb.append("    ) "
+                + ") ");
+        sb.append(aclCheckSb);
     }
 
     @Override
@@ -451,7 +480,7 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers)) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
-        addCanCreateRoleFilter(sb1);
+        addCanEditUserFilter(sb1, params, curUser);
         StringBuilder sb = new StringBuilder("SELECT "
                 + "    u.`USER_ID`, u.`USERNAME`, u.`EMAIL_ID`, u.`ORG_AND_COUNTRY`, u.`PASSWORD`, "
                 + "    u.`FAILED_ATTEMPTS`, u.`LAST_LOGIN_DATE`, u.`DEFAULT_MODULE_ID`, u.`DEFAULT_THEME_ID`, "
@@ -511,7 +540,6 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers)) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
-        addCanCreateRoleFilter(sb1);
         StringBuilder sb = new StringBuilder("SELECT "
                 + "    u.`USER_ID`, u.`USERNAME`, u.`EMAIL_ID`, u.`ORG_AND_COUNTRY`, u.`PASSWORD`, "
                 + "    u.`FAILED_ATTEMPTS`, u.`LAST_LOGIN_DATE`, u.`DEFAULT_MODULE_ID`, u.`DEFAULT_THEME_ID`, "
@@ -967,7 +995,7 @@ public class UserDaoImpl implements UserDao {
                 + "        (:showInternalUsers) ");
         this.aclService.addUserAclForRealm(sb1, params, "ul", curUser);
         this.aclService.addFullAclAtUserLevel(sb1, params, "acl", curUser);
-        addCanCreateRoleFilter(sb1);
+        addCanEditUserFilter(sb1, params, curUser);
 
         StringBuilder sb = new StringBuilder("SELECT "
                 + "   acl.USER_ACL_ID, u.`USER_ID`, u.`USERNAME`, u.ORG_AND_COUNTRY, u.ACTIVE, "
