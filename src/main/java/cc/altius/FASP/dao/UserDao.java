@@ -129,7 +129,7 @@ public interface UserDao {
 
     public List<User> getUsersDueForInactivityReminder();
 
-    public int updateReminderEmailSent(int userId);
+    public int updateReminderEmailSent(int userId, int reminderCount);
 
     public List<User> getUsersDueForInactivityLockout();
 

@@ -1238,11 +1238,12 @@ public class UserDaoImpl implements UserDao {
     @Override
     public List<User> getUsersDueForInactivityReminder() {
         String sql = "SELECT u.USER_ID, u.USERNAME, u.EMAIL_ID, u.REALM_ID, u.LAST_LOGIN_DATE, u.CREATED_DATE, "
+                + " u.REMINDER_EMAIL_SENT, DATEDIFF(NOW(), COALESCE(u.LAST_LOGIN_DATE, u.CREATED_DATE)) AS DAYS_INACTIVE, "
                 + " r.NO_OF_DAYS_FOR_INACTIVITY_REMINDER, r.NO_OF_DAYS_TO_LOCK_USER "
                 + " FROM us_user u "
                 + " INNER JOIN rm_realm r ON u.REALM_ID = r.REALM_ID "
                 + " WHERE u.ACTIVE = 1 "
-                + "   AND u.REMINDER_EMAIL_SENT = 0 "
+                + "   AND u.REMINDER_EMAIL_SENT < 3 "
                 + "   AND DATEDIFF(NOW(), COALESCE(u.LAST_LOGIN_DATE, u.CREATED_DATE)) >= r.NO_OF_DAYS_FOR_INACTIVITY_REMINDER "
                 + "   AND DATEDIFF(NOW(), COALESCE(u.LAST_LOGIN_DATE, u.CREATED_DATE)) < r.NO_OF_DAYS_TO_LOCK_USER";
         return this.jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -1256,16 +1257,20 @@ public class UserDaoImpl implements UserDao {
             u.setRealm(r);
             u.setLastLoginDate(rs.getTimestamp("LAST_LOGIN_DATE"));
             u.setCreatedDate(rs.getTimestamp("CREATED_DATE"));
+            u.setReminderEmailCount(rs.getInt("REMINDER_EMAIL_SENT"));
+            u.setReminderEmailSent(u.getReminderEmailCount() > 0);
+            u.setDaysInactive(rs.getInt("DAYS_INACTIVE"));
             return u;
         });
     }
 
     @Override
-    public int updateReminderEmailSent(int userId) {
+    public int updateReminderEmailSent(int userId, int reminderCount) {
         String curDate = DateUtils.getCurrentDateString(DateUtils.EST, DateUtils.YMDHMS);
-        String sql = "UPDATE us_user SET REMINDER_EMAIL_SENT = 1, REMINDER_EMAIL_SENT_DATE = :curDate WHERE USER_ID = :userId";
+        String sql = "UPDATE us_user SET REMINDER_EMAIL_SENT = :reminderCount, REMINDER_EMAIL_SENT_DATE = :curDate WHERE USER_ID = :userId";
         Map<String, Object> params = new HashMap<>();
         params.put("userId", userId);
+        params.put("reminderCount", reminderCount);
         params.put("curDate", curDate);
         return this.namedParameterJdbcTemplate.update(sql, params);
     }

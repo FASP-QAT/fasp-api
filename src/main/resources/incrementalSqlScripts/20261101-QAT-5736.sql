@@ -15,7 +15,7 @@ ALTER TABLE `rm_realm`
 -- Add notes, reminder tracking, and auto-inactivation flags to User table
 ALTER TABLE `us_user`
     ADD COLUMN `NOTES` TEXT DEFAULT NULL COMMENT 'Internal comment / approval note',
-    ADD COLUMN `REMINDER_EMAIL_SENT` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Flag indicating if reminder email was sent',
+    ADD COLUMN `REMINDER_EMAIL_SENT` TINYINT NOT NULL DEFAULT 0 COMMENT 'Count of inactivity reminder emails sent (0-3)',
     ADD COLUMN `REMINDER_EMAIL_SENT_DATE` DATETIME DEFAULT NULL COMMENT 'Timestamp when reminder email was sent',
     ADD COLUMN `AUTO_INACTIVATED` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Flag indicating if user was auto-inactivated due to inactivity';
 
@@ -73,7 +73,7 @@ INSERT INTO `em_email_template` (
 SELECT 
     9,
     'Inactivity Reminder',
-    'Action Required: Keep your QAT account active',
+    '[Action Required] Log in to keep your QAT account active',
     '',
     '<!doctype html>
 <html>
@@ -94,11 +94,11 @@ SELECT
   <body>
     <div class="container">
       <div class="header">
-        <h2>Quantification Analytics Tool</h2>
+        <h2>QAT Account Expiring Soon</h2>
       </div>
       <div class="content">
         <p>Dear <b><%USERNAME%></b>,</p>
-        <p>We noticed that you haven\'t logged in to your QAT account recently. To help keep accounts secure and user records up to date, your account will be deactivated in <b><%DAYS%> days</b> unless you sign in.</p>
+        <p>We noticed that you haven\'t logged into your QAT account recently. To help keep accounts secure and user records up to date, your account will be deactivated in <b><%DAYS%> days</b> unless you sign in.</p>
         <p>To keep your account active, simply sign in using the link below:</p>
         <p style="text-align: center;">
           <a class="btn" href="<%LOGIN_URL%>">Log In to QAT</a>
@@ -124,7 +124,8 @@ WHERE NOT EXISTS (
 );
 
 UPDATE `em_email_template`
-SET `EMAIL_BODY` = '<!doctype html>
+SET `SUBJECT` = '[Action Required] Log in to keep your QAT account active',
+    `EMAIL_BODY` = '<!doctype html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width">
@@ -143,14 +144,14 @@ SET `EMAIL_BODY` = '<!doctype html>
   <body>
     <div class="container">
       <div class="header">
-        <h2>Quantification Analytics Tool</h2>
+        <h2>QAT Account Expiring Soon</h2>
       </div>
       <div class="content">
         <p>Dear <b><%USERNAME%></b>,</p>
-        <p>We noticed that you haven\'t logged in to your QAT account recently. To help keep accounts secure and user records up to date, your account will be deactivated in <b><%DAYS%> days</b> unless you sign in.</p>
+        <p>We noticed that you haven\'t logged into your QAT account recently. To help keep accounts secure and user records up to date, your account will be deactivated in <b><%DAYS%> days</b> unless you sign in.</p>
         <p>To keep your account active, simply sign in using the link below:</p>
         <p style="text-align: center;">
-          <a class="btn" href="<%LOGIN_URL%>">Log In to QAT</a>
+          <a class="btn" href="<%LOGIN_URL%>">Log in to QAT</a>
         </p>
         <p>If you no longer need access to QAT, no action is required. Your account will be automatically deactivated after <%DAYS%> days.</p>
         <hr>
@@ -241,10 +242,10 @@ INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Desativado automati
 -- static.message.login.autoInactivated
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.message.login.autoInactivated', '1'); 
 SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Your account has been deactivated due to inactivity. Please contact your Realm Administrator or Application Administrator to reactivate your account.'); -- en
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Votre compte a été désactivé en raison de son inactivité. Veuillez contacter l''administrateur de votre domaine ou l''administrateur de l''application pour réactiver votre compte.'); -- fr
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Su cuenta ha sido desactivada debido a inactividad. Póngase en contacto con su Administrador de Dominio o Administrador de Aplicación para reactivar su cuenta.'); -- sp
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Sua conta foi desativada devido à inatividade. Entre em contato com o Administrador do Domínio ou com o Administrador do Aplicativo para reativar sua conta.'); -- pr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Your account has been deactivated due to inactivity. Please take out a QAT Helpdesk ticket to reactivate your account.'); -- en
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Votre compte a été désactivé en raison de son inactivité. Veuillez soumettre un ticket au service d''assistance QAT pour réactiver votre compte.'); -- fr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Su cuenta ha sido desactivada debido a inactividad. Por favor, envíe un ticket al servicio de asistencia técnica de QAT para reactivar su cuenta.'); -- sp
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Sua conta foi desativada devido à inatividade. Por favor, abra um ticket no helpdesk do QAT para reativar sua conta.'); -- pr
 
 -- static.user.confirmActivate
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.user.confirmActivate', '1'); 
