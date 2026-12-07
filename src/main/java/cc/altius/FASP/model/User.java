@@ -59,6 +59,8 @@ public class User extends BaseModel implements Serializable {
     @JsonView(Views.UserListView.class)
     private boolean autoInactivated;
     private boolean reminderEmailSent;
+    private int reminderEmailCount;
+    private int daysInactive;
     @JsonDeserialize(using = JsonDateTimeDeserializer.class)
     @JsonSerialize(using = JsonDateTimeSerializer.class)
     private Date reminderEmailSentDate;
@@ -281,6 +283,22 @@ public class User extends BaseModel implements Serializable {
 
     public void setReminderEmailSent(boolean reminderEmailSent) {
         this.reminderEmailSent = reminderEmailSent;
+    }
+
+    public int getReminderEmailCount() {
+        return reminderEmailCount;
+    }
+
+    public void setReminderEmailCount(int reminderEmailCount) {
+        this.reminderEmailCount = reminderEmailCount;
+    }
+
+    public int getDaysInactive() {
+        return daysInactive;
+    }
+
+    public void setDaysInactive(int daysInactive) {
+        this.daysInactive = daysInactive;
     }
 
     public Date getReminderEmailSentDate() {

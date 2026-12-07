@@ -404,7 +404,17 @@ public class UserServiceImpl implements UserService {
             EmailTemplate emailTemplate = this.emailService.getEmailTemplateByEmailTemplateId(9);
             for (User u : reminderUsers) {
                 try {
-                    int daysRemaining = u.getRealm().getNoOfDaysToLockUser() - u.getRealm().getNoOfDaysForInactivityReminder();
+                    int lockDays = u.getRealm().getNoOfDaysToLockUser();
+                    int reminderStartDays = u.getRealm().getNoOfDaysForInactivityReminder();
+                    int windowDays = lockDays - reminderStartDays;
+                    int daysRemaining = lockDays - u.getDaysInactive();
+                    if (windowDays <= 0 || daysRemaining <= 0) {
+                        continue;
+                    }
+                    int stage = getTriggeredReminderStage(windowDays, daysRemaining);
+                    if (stage <= u.getReminderEmailCount()) {
+                        continue;
+                    }
                     String loginUrl = HOST_URL + "/#/login";
                     String[] subjectParam = new String[]{};
                     String[] bodyParam = new String[]{u.getUsername(), String.valueOf(daysRemaining), loginUrl};
@@ -412,9 +422,9 @@ public class UserServiceImpl implements UserService {
                     int emailerId = this.emailService.saveEmail(emailer);
                     emailer.setEmailerId(emailerId);
                     this.emailService.sendMail(emailer);
-                    this.userDao.updateReminderEmailSent(u.getUserId());
+                    this.userDao.updateReminderEmailSent(u.getUserId(), stage);
                     remindersSent++;
-                    logger.info("Sent inactivity reminder email to user: " + u.getEmailId());
+                    logger.info("Sent inactivity reminder email #" + stage + " to user: " + u.getEmailId() + " (" + daysRemaining + " days remaining)");
                 } catch (Exception e) {
                     logger.error("Error sending inactivity reminder to user: " + u.getEmailId(), e);
                 }
@@ -444,6 +454,26 @@ public class UserServiceImpl implements UserService {
         result.put("remindersSent", remindersSent);
         result.put("lockoutsCount", lockoutsCount);
         return result;
+    }
+
+    /**
+     * Determines which reminder stage (1-3) is due based on the realm's reminder window
+     * ({@code noOfDaysToLockUser - noOfDaysForInactivityReminder}), halving the remaining
+     * window for each subsequent reminder (e.g., 30, 15, and 7 days prior).
+     */
+    private int getTriggeredReminderStage(int windowDays, int daysRemaining) {
+        int stage2Days = windowDays / 2;
+        int stage3Days = windowDays / 4;
+        if (stage3Days >= 1 && stage3Days < stage2Days && daysRemaining <= stage3Days) {
+            return 3;
+        }
+        if (stage2Days >= 1 && stage2Days < windowDays && daysRemaining <= stage2Days) {
+            return 2;
+        }
+        if (daysRemaining <= windowDays) {
+            return 1;
+        }
+        return 0;
     }
 
 }
