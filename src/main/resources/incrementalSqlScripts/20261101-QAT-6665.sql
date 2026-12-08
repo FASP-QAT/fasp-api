@@ -256,3 +256,19 @@ INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,1,'No programs are curren
 INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,2,'Aucun programme n`utilise actuellement cette unité.');-- fr
 INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,3,'Actualmente ningún programa está utilizando esta unidad.');-- sp
 INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,4,'Nenhum programa está usando esta unidade no momento.');-- pr
+
+-- static.program.resetConfirm
+INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES ( NULL,'static.program.resetConfirm','1'); 
+SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,1,'Are you sure you want to reset all changes?');-- en
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,2,'Êtes-vous sûr de vouloir réinitialiser toutes les modifications ?');-- fr
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,3,'¿Está seguro de que desea restablecer todos los cambios?');-- sp
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,4,'Tem certeza de que deseja redefinir todas as alterações?');-- pr
+
+-- static.common.cancelConfirm
+INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES ( NULL,'static.common.cancelConfirm','1'); 
+SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,1,'Are you sure you want to cancel? Unsaved changes will be lost.');-- en
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,2,'Êtes-vous sûr de vouloir annuler ? Les modifications non enregistrées seront perdues.');-- fr
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,3,'¿Está seguro de que desea cancelar? Se perderán los cambios no guardados.');-- sp
+INSERT INTO ap_static_label_languages VALUES(NULL,@MAX,4,'Tem certeza de que deseja cancelar? As alterações não salvas serão perdidas.');-- pr
