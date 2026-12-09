@@ -88,7 +88,18 @@ public class ProgramCommonDaoImpl implements ProgramCommonDao {
      */
     @Override
     public Program getFullProgramById(int programId, int programTypeId, CustomUserDetails curUser) throws AccessControlFailedException {
-        String sql = "SELECT PROGRAM_ID FROM vw_all_program p WHERE p.PROGRAM_ID=:programId AND (p.PROGRAM_TYPE_ID=:programTypeId OR :programTypeId=-1)";
+        String sql = "";
+        switch (programTypeId) {
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN:
+            case GlobalConstants.PROGRAM_TYPE_DATASET:
+            default:
+            case -1:
+                sql = "SELECT PROGRAM_ID FROM vw_all_program p WHERE p.PROGRAM_ID=:programId AND (p.PROGRAM_TYPE_ID=:programTypeId OR :programTypeId=-1)";
+                break;
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE:
+                sql = "SELECT PROGRAM_ID FROM vw_template_program p WHERE p.PROGRAM_ID=:programId AND (p.PROGRAM_TYPE_ID=:programTypeId OR :programTypeId=-1)";
+                break;
+        }
         Map<String, Object> params = new HashMap<>();
         params.put("programId", programId);
         params.put("programTypeId", programTypeId);
@@ -111,6 +122,8 @@ public class ProgramCommonDaoImpl implements ProgramCommonDao {
             sqlStringBuilder = new StringBuilder(ProgramDaoImpl.sqlProgramListString);
         } else if (programTypeId == GlobalConstants.PROGRAM_TYPE_DATASET) {
             sqlStringBuilder = new StringBuilder(ProgramDaoImpl.sqlDatasetListString);
+        } else if (programTypeId == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE) {
+            sqlStringBuilder = new StringBuilder(ProgramDaoImpl.sqlProgramTemplateListString);
         } else {
             return null;
         }

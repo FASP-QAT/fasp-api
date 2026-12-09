@@ -3392,7 +3392,18 @@ public class ProgramDataDaoImpl implements ProgramDataDao {
     }
 
     @Override
-    public List<SimplePlanningUnitForSupplyPlanObject> getPlanningUnitListForProgramData(int programId, CustomUserDetails curUser, boolean planningUnitActive) {
+    public List<SimplePlanningUnitForSupplyPlanObject> getPlanningUnitListForProgramData(int programId, int programTypeId, CustomUserDetails curUser, boolean planningUnitActive) {
+        String tableName = "";
+        switch (programTypeId) {
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN:
+            default:
+                tableName = "vw_program";
+                break;
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE:
+                tableName = "vw_template_program";
+                break;
+
+        }
         StringBuilder sql = new StringBuilder("SELECT "
                 + "    pu.PLANNING_UNIT_ID, pu.LABEL_ID `PLANNING_UNIT_LABEL_ID`, pu.LABEL_EN `PLANNING_UNIT_LABEL_EN`, pu.LABEL_FR `PLANNING_UNIT_LABEL_FR`, pu.LABEL_SP `PLANNING_UNIT_LABEL_SP`, pu.LABEL_PR `PLANNING_UNIT_LABEL_PR`, ppu.ACTIVE `PROGRAM_PLANNING_UNIT_ACTIVE`, pu.MULTIPLIER, "
                 + "    fu.FORECASTING_UNIT_ID, fu.LABEL_ID `FORECASTING_UNIT_LABEL_ID`, fu.LABEL_EN `FORECASTING_UNIT_LABEL_EN`, fu.LABEL_FR `FORECASTING_UNIT_LABEL_FR`, fu.LABEL_SP `FORECASTING_UNIT_LABEL_SP`, fu.LABEL_PR `FORECASTING_UNIT_LABEL_PR`, "
@@ -3400,7 +3411,7 @@ public class ProgramDataDaoImpl implements ProgramDataDao {
                 + "    papu.SKU_CODE, papu.ACTIVE `PROCUREMENT_AGENT_PLANNING_UNIT_ACTIVE`,"
                 + "    ppu.`MONTHS_IN_FUTURE_FOR_AMC`, ppu.`MONTHS_IN_PAST_FOR_AMC`, ppu.`MIN_MONTHS_OF_STOCK`, ppu.`REORDER_FREQUENCY_IN_MONTHS`, ppu.`NOTES`, "
                 + "    pc.PRODUCT_CATEGORY_ID, pc.LABEL_ID `PRODUCT_CATEGORY_LABEL_ID`, pc.LABEL_EN `PRODUCT_CATEGORY_LABEL_EN`, pc.LABEL_FR `PRODUCT_CATEGORY_LABEL_FR`, pc.LABEL_SP `PRODUCT_CATEGORY_LABEL_SP`, pc.LABEL_PR `PRODUCT_CATEGORY_LABEL_PR` "
-                + "FROM vw_program p "
+                + "FROM " + tableName + " p "
                 + "LEFT JOIN rm_program_planning_unit ppu ON p.PROGRAM_ID=ppu.PROGRAM_ID "
                 + "LEFT JOIN vw_planning_unit pu ON ppu.PLANNING_UNIT_ID=pu.PLANNING_UNIT_ID "
                 + "LEFT JOIN vw_forecasting_unit fu ON pu.FORECASTING_UNIT_ID=fu.FORECASTING_UNIT_ID "

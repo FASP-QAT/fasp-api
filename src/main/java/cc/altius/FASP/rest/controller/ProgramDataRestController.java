@@ -114,6 +114,43 @@ public class ProgramDataRestController {
         }
     }
 
+        /**
+     * Get SupplyPlan Data for a ProgramId and VersionId
+     *
+     * @param programId
+     * @param versionId
+     * @param auth
+     * @return
+     */
+    @JsonView(Views.InternalView.class)
+    @GetMapping("/programTemplateData/programId/{programId}")
+    @Operation(
+        summary = "Get Supply Plan Tempalte Data",
+        description = "Retrieve supply plan Template data for a specific program"
+    )
+    @Parameter(name = "programId", description = "The ID of the program to retrieve program data for", required = true)
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ProgramData.class)), responseCode = "200", description = "Returns program data for a specific program and version")
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "403", description = "User does not have rights to access this program")
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "500", description = "Internal error while getting program data")
+    public ResponseEntity getProgramTemplateData(@PathVariable(value = "programId", required = true) int programId, Authentication auth) {
+        try {
+            CustomUserDetails curUser = this.userService.getCustomUserByUserIdForApi(((CustomUserDetails) auth.getPrincipal()).getUserId(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getMethod(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getRequestURI());
+            return new ResponseEntity(this.programDataService.getProgramTemplateData(programId, curUser), HttpStatus.OK);
+        } catch (AccessControlFailedException e) {
+            logger.error("Error while trying to get ProgramData", e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.CONFLICT);
+        } catch (EmptyResultDataAccessException e) {
+            logger.error("Error while trying to get ProgramData", e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.NOT_FOUND); // 404
+        } catch (AccessDeniedException e) {
+            logger.error("Error while trying to get ProgramData", e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.FORBIDDEN); // 403
+        } catch (Exception e) {
+            logger.error("Error while trying to get ProgramData", e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.INTERNAL_SERVER_ERROR); // 500
+        }
+    }
+
     /**
      * Get SupplyPlan Data for a list of ProgramId and VersionId
      *

@@ -86,7 +86,27 @@ public class ProgramDataServiceImpl implements ProgramDataService {
         pd.setBatchInfoList(this.programDataDao.getBatchList(programId, versionId, planningUnitActive, null));
         pd.setProblemReportList(this.problemService.getProblemReportList(programId, versionId, curUser));
         pd.setSupplyPlan(this.programDataDao.getSimplifiedSupplyPlan(programId, versionId, planningUnitActive, null));
-        pd.setPlanningUnitList(this.programDataDao.getPlanningUnitListForProgramData(programId, curUser, planningUnitActive));
+        pd.setPlanningUnitList(this.programDataDao.getPlanningUnitListForProgramData(programId, GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN, curUser, planningUnitActive));
+        pd.setProcurementAgentList(this.procurementAgentDao.getProcurementAgentListByProgramId(programId, curUser));
+        pd.setShipmentBudgetList(this.programDataDao.getShipmentBudgetList(programId, versionId, curUser));
+        return pd;
+    }
+
+    public ProgramData getProgramTemplateData(int programId, CustomUserDetails curUser) throws AccessControlFailedException {
+        ProgramData pd = new ProgramData(this.programCommonDao.getFullProgramById(programId, GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE, curUser));
+        pd.setRequestedProgramVersion(1);
+        pd.setCurrentVersion(this.programDataDao.getVersionInfo(programId, 1));
+        int versionId = pd.getCurrentVersion().getVersionId();
+        pd.setCurrentVersionTrans(this.programDataDao.getProgramVersionTrans(programId, versionId, curUser));
+        pd.setConsumptionList(this.programDataDao.getConsumptionList(programId, versionId, false, null));
+        pd.setInventoryList(this.programDataDao.getInventoryList(programId, versionId, false, null));
+        pd.setShipmentList(this.programDataDao.getShipmentList(programId, versionId, false, false, null));
+        pd.setShipmentLinkingList(this.programDataDao.getShipmentLinkingList(programId, versionId, null));
+        pd.setBatchInventoryList(this.programDataDao.getBatchInventoryList(programId, versionId, false, null));
+        pd.setBatchInfoList(this.programDataDao.getBatchList(programId, versionId, false, null));
+        pd.setProblemReportList(this.problemService.getProblemReportList(programId, versionId, curUser));
+        pd.setSupplyPlan(this.programDataDao.getSimplifiedSupplyPlan(programId, versionId, false, null));
+        pd.setPlanningUnitList(this.programDataDao.getPlanningUnitListForProgramData(programId, GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE, curUser, false));
         pd.setProcurementAgentList(this.procurementAgentDao.getProcurementAgentListByProgramId(programId, curUser));
         pd.setShipmentBudgetList(this.programDataDao.getShipmentBudgetList(programId, versionId, curUser));
         return pd;
@@ -111,7 +131,7 @@ public class ProgramDataServiceImpl implements ProgramDataService {
             pd.setBatchInfoList(this.programDataDao.getBatchList(pv.getProgramId(), versionId, false, null));
             pd.setProblemReportList(this.problemService.getProblemReportList(pv.getProgramId(), versionId, curUser));
             pd.setSupplyPlan(this.programDataDao.getSimplifiedSupplyPlan(pv.getProgramId(), versionId, false, pv.getCutOffDate()));
-            pd.setPlanningUnitList(this.programDataDao.getPlanningUnitListForProgramData(pv.getProgramId(), curUser, false));
+            pd.setPlanningUnitList(this.programDataDao.getPlanningUnitListForProgramData(pv.getProgramId(), GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN, curUser, false));
             pd.setProcurementAgentList(this.procurementAgentDao.getProcurementAgentListByProgramId(pv.getProgramId(), curUser));
             pd.setShipmentBudgetList(this.programDataDao.getShipmentBudgetList(pv.getProgramId(), pv.getVersionId(), curUser));
             int noOfMonthsInPastForBottom, noOfMonthsInFutureForBottom, noOfMonthsInPastForTop = p.getRealmCountry().getRealm().getNoOfMonthsInPastForTopDashboard(), noOfMonthsInFutureForTop = p.getRealmCountry().getRealm().getNoOfMonthsInFutureForTopDashboard();

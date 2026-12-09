@@ -99,7 +99,7 @@ public interface ProgramDataDao {
 
     public String getSupplyPlanReviewerEmialList(int realmCountryId);
 
-    public List<SimplePlanningUnitForSupplyPlanObject> getPlanningUnitListForProgramData(int programId, CustomUserDetails curUser, boolean planningUnitActive);
+    public List<SimplePlanningUnitForSupplyPlanObject> getPlanningUnitListForProgramData(int programId, int programTypeId, CustomUserDetails curUser, boolean planningUnitActive);
 
     public List<NotificationUser> getSupplyPlanNotificationList(int programId, int versionId, int statusType, String toCc);
 

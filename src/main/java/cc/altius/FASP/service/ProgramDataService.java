@@ -36,6 +36,8 @@ import java.util.Map;
 public interface ProgramDataService {
 
     public ProgramData getProgramData(int programId, int versionId, CustomUserDetails curUser, boolean shipmentActive, boolean planningUnitActive) throws AccessControlFailedException;
+    
+    public ProgramData getProgramTemplateData(int programId, CustomUserDetails curUser) throws AccessControlFailedException;
 
     public List<ProgramData> getProgramData(List<LoadProgramInput> lpInputList, CustomUserDetails curUser) throws ParseException, AccessControlFailedException;
 

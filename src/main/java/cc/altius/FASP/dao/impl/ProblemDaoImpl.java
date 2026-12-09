@@ -59,7 +59,7 @@ public class ProblemDaoImpl implements ProblemDao {
 
     private static final String problemReportSql = "SELECT  "
             + "	prr.PROBLEM_REPORT_ID,  "
-            + "     prog.PROGRAM_ID, prog.PROGRAM_CODE, prog.LABEL_ID `PROGRAM_LABEL_ID`, prog.LABEL_EN `PROGRAM_LABEL_EN`, prog.LABEL_FR `PROGRAM_LABEL_FR`, prog.LABEL_SP `PROGRAM_LABEL_SP`, prog.LABEL_PR `PROGRAM_LABEL_PR`,  "
+            + "     prog.PROGRAM_ID, prog.PROGRAM_CODE, progl.LABEL_ID `PROGRAM_LABEL_ID`, progl.LABEL_EN `PROGRAM_LABEL_EN`, progl.LABEL_FR `PROGRAM_LABEL_FR`, progl.LABEL_SP `PROGRAM_LABEL_SP`, progl.LABEL_PR `PROGRAM_LABEL_PR`,  "
             + "     prr.VERSION_ID, prr.DATA1 `DT`, prr.`REVIEWED`, prr.`REVIEW_NOTES`, prr.`REVIEWED_DATE`, "
             + "     re.`REGION_ID`, re.LABEL_ID `REGION_LABEL_ID`, re.LABEL_EN `REGION_LABEL_EN`, re.LABEL_FR `REGION_LABEL_FR`, re.LABEL_SP `REGION_LABEL_SP`, re.LABEL_PR `REGION_LABEL_PR`,  "
             + "     pu.`PLANNING_UNIT_ID`, pu.LABEL_ID `PLANNING_UNIT_LABEL_ID`, pu.LABEL_EN `PLANNING_UNIT_LABEL_EN`, pu.LABEL_FR `PLANNING_UNIT_LABEL_FR`, pu.LABEL_SP `PLANNING_UNIT_LABEL_SP`, pu.LABEL_PR `PLANNING_UNIT_LABEL_PR`, "
@@ -89,7 +89,8 @@ public class ProblemDaoImpl implements ProblemDao {
             + "     LEFT JOIN vw_problem_status ps ON prr.PROBLEM_STATUS_ID=ps.PROBLEM_STATUS_ID "
             + "     LEFT JOIN us_user cb ON prr.CREATED_BY=cb.USER_ID "
             + "     LEFT JOIN us_user lmb ON prr.LAST_MODIFIED_BY=lmb.USER_ID "
-            + "     LEFT JOIN vw_program prog ON prr.PROGRAM_ID=prog.PROGRAM_ID "
+            + "     LEFT JOIN rm_program prog ON prr.PROGRAM_ID=prog.PROGRAM_ID "
+            + "     LEFT JOIN ap_label progl ON progl.LABEL_ID=prog.LABEL_ID "
             + "     LEFT JOIN vw_realm r ON rp.REALM_ID=r.REALM_ID "
             + "     LEFT JOIN rm_problem_report_trans prt ON prr.PROBLEM_REPORT_ID=prt.PROBLEM_REPORT_ID "
             + "     LEFT JOIN vw_problem_status pst ON prt.PROBLEM_STATUS_ID=pst.PROBLEM_STATUS_ID "

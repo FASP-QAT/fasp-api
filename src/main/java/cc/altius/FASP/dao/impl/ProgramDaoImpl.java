@@ -205,6 +205,7 @@ public class ProgramDaoImpl implements ProgramDao {
             + " WHERE TRUE ";
     public final static String sqlOrderBy = " ORDER BY p.PROGRAM_CODE, pv.VERSION_ID";
     public final static String sqlProgramListString = sqlListString1 + " FROM vw_program p   " + sqlListString2;
+    public final static String sqlProgramTemplateListString = sqlListString1 + " FROM vw_template_program p   " + sqlListString2;
     public final static String sqlDatasetListString = sqlListString1 + " FROM vw_dataset p   " + sqlListString2;
 
     public final static String sqlProgramListBasicString = sqlListBasicString + " FROM vw_program p   " + sqlListBasicString2;
@@ -599,10 +600,17 @@ public class ProgramDaoImpl implements ProgramDao {
     @Override
     public List<Program> getProgramList(int programTypeId, CustomUserDetails curUser, boolean active) {
         StringBuilder sqlStringBuilder;
-        if (programTypeId == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN) {
-            sqlStringBuilder = new StringBuilder(this.sqlProgramListString);
-        } else {
-            sqlStringBuilder = new StringBuilder(this.sqlDatasetListString);
+        switch (programTypeId) {
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN:
+            default:
+                sqlStringBuilder = new StringBuilder(this.sqlProgramListString);
+                break;
+            case GlobalConstants.PROGRAM_TYPE_DATASET:
+                sqlStringBuilder = new StringBuilder(this.sqlDatasetListString);
+                break;
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE:
+                sqlStringBuilder = new StringBuilder(this.sqlDatasetListString);
+                break;
         }
         Map<String, Object> params = new HashMap<>();
         this.aclService.addUserAclForRealm(sqlStringBuilder, params, "r", curUser);
@@ -2096,7 +2104,10 @@ public class ProgramDaoImpl implements ProgramDao {
 //            int rowsUpdated = this.jdbcTemplate.update(sql, manualTaggingOrderDTO.getConversionFactor(), manualTaggingOrderDTO.getNotes(), manualTaggingOrderDTO.getOrderNo(), manualTaggingOrderDTO.getPrimeLineNo(), manualTaggingOrderDTO.getParentShipmentId());
 //            logger.info("ERP Linking : updated conversion factor and notes rows---" + rowsUpdated);
 //
-////            System.out.println("conversion factor---" + manualTaggingOrderDTO.getConversionFactor());
+
+    
+
+    ////            System.out.println("conversion factor---" + manualTaggingOrderDTO.getConversionFactor());
 //            sql = "UPDATE rm_shipment_trans st  SET st.`SHIPMENT_QTY`=?,st.`PRODUCT_COST`=?, "
 //                    + "st.`LAST_MODIFIED_DATE`=?,st.`LAST_MODIFIED_BY`=?,st.`NOTES`=? "
 //                    + "WHERE st.`SHIPMENT_TRANS_ID`=?;";
@@ -2567,10 +2578,17 @@ public class ProgramDaoImpl implements ProgramDao {
     @JsonView(Views.ReportView.class)
     public List<LoadProgram> getLoadProgram(int programTypeId, CustomUserDetails curUser) {
         String programTableName = "";
-        if (programTypeId == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN) {
-            programTableName = "vw_program";
-        } else {
-            programTableName = "vw_dataset";
+        switch (programTypeId) {
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN:
+            default:
+                programTableName = "vw_program";
+                break;
+            case GlobalConstants.PROGRAM_TYPE_DATASET:
+                programTableName = "vw_dataset";
+                break;
+            case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE:
+                programTableName = "vw_template_program";
+                break;
         }
         StringBuilder sb = new StringBuilder("SELECT  "
                 + "    p.PROGRAM_ID, p.PROGRAM_CODE, p.LABEL_ID, p.LABEL_EN, p.LABEL_FR, p.LABEL_SP, p.LABEL_PR, "
@@ -3009,7 +3027,7 @@ public class ProgramDaoImpl implements ProgramDao {
                 + "    pu.FORECASTING_UNIT_ID "
                 + "FROM vw_program p "
                 + "LEFT JOIN rm_program_planning_unit ppu ON p.PROGRAM_ID=ppu.PROGRAM_ID AND ppu.ACTIVE "
-                + "LEFT JOIN vw_planning_unit pu ON ppu.PLANNING_UNIT_ID=pu.PLANNING_UNIT_ID " 
+                + "LEFT JOIN vw_planning_unit pu ON ppu.PLANNING_UNIT_ID=pu.PLANNING_UNIT_ID "
                 + "WHERE FIND_IN_SET(p.PROGRAM_ID, :programIds) AND pu.ACTIVE ");
         Map<String, Object> params = new HashMap<>();
         params.put("programIds", ArrayUtils.convertArrayToString(ssvdi.getProgramIds()));
@@ -3039,7 +3057,7 @@ public class ProgramDaoImpl implements ProgramDao {
         this.aclService.addFullAclForProgram(sb, params, "p", curUser);
         return this.namedParameterJdbcTemplate.queryForList(sb.toString(), params, Integer.class);
     }
-    
+
     @Override
     public ProgramPlanningUnit getPlanningUnitForProgramIdAndPlanningUnitId(int programId, int planningUnitId, CustomUserDetails curUser) {
         String sqlStringBuilder = this.sqlListStringForProgramPlanningUnit + " AND pg.PROGRAM_ID=:programId AND ppu.PLANNING_UNIT_ID=:planningUnitId ";
