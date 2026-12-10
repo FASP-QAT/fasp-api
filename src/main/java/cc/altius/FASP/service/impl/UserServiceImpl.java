@@ -457,13 +457,17 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * Determines which reminder stage (1-3) is due based on the realm's reminder window
+     * Determines which reminder stage (1-4) is due based on the realm's reminder window
      * ({@code noOfDaysToLockUser - noOfDaysForInactivityReminder}), halving the remaining
-     * window for each subsequent reminder (e.g., 30, 15, and 7 days prior).
+     * window for stages 2 and 3 (e.g., 30, 15, and 7 days prior) and sending a final
+     * stage 4 reminder 1 day prior to lockout.
      */
     private int getTriggeredReminderStage(int windowDays, int daysRemaining) {
         int stage2Days = windowDays / 2;
         int stage3Days = windowDays / 4;
+        if (stage3Days > 1 && daysRemaining <= 1) {
+            return 4;
+        }
         if (stage3Days >= 1 && stage3Days < stage2Days && daysRemaining <= stage3Days) {
             return 3;
         }

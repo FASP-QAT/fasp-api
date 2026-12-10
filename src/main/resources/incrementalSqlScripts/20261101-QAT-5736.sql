@@ -15,7 +15,7 @@ ALTER TABLE `rm_realm`
 -- Add notes, reminder tracking, and auto-inactivation flags to User table
 ALTER TABLE `us_user`
     ADD COLUMN `NOTES` TEXT DEFAULT NULL COMMENT 'Internal comment / approval note',
-    ADD COLUMN `REMINDER_EMAIL_SENT` TINYINT NOT NULL DEFAULT 0 COMMENT 'Count of inactivity reminder emails sent (0-3)',
+    ADD COLUMN `REMINDER_EMAIL_SENT` TINYINT NOT NULL DEFAULT 0 COMMENT 'Count of inactivity reminder emails sent (0-4)',
     ADD COLUMN `REMINDER_EMAIL_SENT_DATE` DATETIME DEFAULT NULL COMMENT 'Timestamp when reminder email was sent',
     ADD COLUMN `AUTO_INACTIVATED` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Flag indicating if user was auto-inactivated due to inactivity';
 
@@ -170,10 +170,10 @@ WHERE `EMAIL_TEMPLATE_ID` = 9;
 -- static.realm.noOfDaysForInactivityReminder
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysForInactivityReminder', '1'); 
 SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Days of inactivity before reminder email'); -- en
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Jours d''inactivité avant l''envoi de l''e-mail de rappel'); -- fr
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Días de inactividad antes del correo electrónico de recordatorio'); -- sp
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Dias de inatividade antes do e-mail de lembrete'); -- pr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Reminder Threshold (Days)'); -- en
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Seuil de rappel (Jours)'); -- fr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Umbral de recordatorio (Días)'); -- sp
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Limite de lembrete (Dias)'); -- pr
 
 -- static.realm.noOfDaysForInactivityReminderText
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysForInactivityReminderText', '1'); 
@@ -186,10 +186,10 @@ INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Insira o número de
 -- static.realm.noOfDaysToLockUser
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysToLockUser', '1'); 
 SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Days of inactivity to lock user out'); -- en
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Jours d''inactivité pour verrouiller le compte de l''utilisateur'); -- fr
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Días de inactividad para bloquear al usuario'); -- sp
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Dias de inatividade para bloquear o usuário'); -- pr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Account Expiry Threshold (Days)'); -- en
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Seuil d''expiration du compte (Jours)'); -- fr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Umbral de vencimiento de cuenta (Días)'); -- sp
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Limite de expiração da conta (Dias)'); -- pr
 
 -- static.realm.noOfDaysToLockUserText
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysToLockUserText', '1'); 
@@ -202,10 +202,20 @@ INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Insira o número de
 -- static.realm.lockDaysMustBeGreaterThanReminder
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.lockDaysMustBeGreaterThanReminder', '1'); 
 SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Lock-out days must be greater than reminder days'); -- en
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Le nombre de jours de verrouillage doit être supérieur au nombre de jours de rappel'); -- fr
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Los días de bloqueo deben ser mayores que los días de recordatorio'); -- sp
-INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Os dias de bloqueio devem ser maiores que os dias de lembrete'); -- pr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'Reminder Threshold (Days) must be smaller than Account Expiry Threshold (Days)'); -- en
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 2, 'Seuil de rappel (Jours) doit être inférieur au Seuil d''expiration du compte (Jours)'); -- fr
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 3, 'Umbral de recordatorio (Días) debe ser menor que el Umbral de vencimiento de cuenta (Días)'); -- sp
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 4, 'Limite de lembrete (Dias) deve ser menor que o Limite de expiração da conta (Dias)'); -- pr
+
+-- static.realm.noOfDaysForInactivityReminderTooltip
+INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysForInactivityReminderTooltip', '1');
+SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'The number of inactive days before reminder emails begin and must be smaller than the Account Expiry Threshold. Reminders are sent at the following intervals before account expiry:\n\nEmail 1: Account Expiry Threshold − Reminder Threshold\nEmail 2: (Account Expiry Threshold − Reminder Threshold) / 2\nEmail 3: (Account Expiry Threshold − Reminder Threshold) / 4\nEmail 4: 1 day prior to Account Expiry Threshold'); -- en
+
+-- static.realm.noOfDaysToLockUserTooltip
+INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.realm.noOfDaysToLockUserTooltip', '1');
+SELECT MAX(l.STATIC_LABEL_ID) INTO @MAX FROM ap_static_label l;
+INSERT INTO ap_static_label_languages VALUES(NULL, @MAX, 1, 'The number of consecutive days of inactivity before a user''s account is automatically deactivated.'); -- en
 
 -- static.user.notes
 INSERT INTO `fasp`.`ap_static_label`(`STATIC_LABEL_ID`,`LABEL_CODE`,`ACTIVE`) VALUES (NULL, 'static.user.notes', '1'); 

@@ -1243,7 +1243,7 @@ public class UserDaoImpl implements UserDao {
                 + " FROM us_user u "
                 + " INNER JOIN rm_realm r ON u.REALM_ID = r.REALM_ID "
                 + " WHERE u.ACTIVE = 1 "
-                + "   AND u.REMINDER_EMAIL_SENT < 3 "
+                + "   AND u.REMINDER_EMAIL_SENT < 4 "
                 + "   AND DATEDIFF(NOW(), COALESCE(u.LAST_LOGIN_DATE, u.CREATED_DATE)) >= r.NO_OF_DAYS_FOR_INACTIVITY_REMINDER "
                 + "   AND DATEDIFF(NOW(), COALESCE(u.LAST_LOGIN_DATE, u.CREATED_DATE)) < r.NO_OF_DAYS_TO_LOCK_USER";
         return this.jdbcTemplate.query(sql, (rs, rowNum) -> {
