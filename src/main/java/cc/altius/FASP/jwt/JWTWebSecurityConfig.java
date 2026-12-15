@@ -98,6 +98,7 @@ public class JWTWebSecurityConfig {
                                 "/api/locales/*/**",
                                 "/api/user/forgotPassword/**",
                                 "/api/user/confirmForgotPasswordToken/**",
+                                "/api/public/**",
                                 "/api/user/updatePassword/**",
                                 "/api/user/updateExpiredPassword/**",
                                 "/exportSupplyPlan/**",
@@ -112,6 +113,8 @@ public class JWTWebSecurityConfig {
                                 "/jira/syncJiraAccountIds/**",
                                 "/api/processCommitRequest/**",
                                 "/api/programData/gfpvan/**",
+                                "/api/user/runInactivityChecks",
+                                "/api/user/runInactivityChecks/**",
                                 "/api/test/**",
                                 "/api/application/backup-status"
                         ).permitAll()
