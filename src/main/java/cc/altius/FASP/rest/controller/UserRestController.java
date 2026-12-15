@@ -18,9 +18,11 @@ import cc.altius.FASP.model.ResponseCode;
 import cc.altius.FASP.model.Role;
 import cc.altius.FASP.model.User;
 import cc.altius.FASP.model.BusinessFunction;
+import cc.altius.FASP.model.UserNotificationPreference;
 import cc.altius.FASP.model.UserAcl;
 import cc.altius.FASP.model.Views;
 import cc.altius.FASP.security.CustomUserDetailsService;
+import cc.altius.FASP.service.BroadcastService;
 import cc.altius.FASP.service.JiraServiceDeskApiService;
 import cc.altius.FASP.service.ProgramService;
 import cc.altius.FASP.service.UserService;
@@ -77,6 +79,8 @@ public class UserRestController {
 
     @Autowired
     private UserService userService;
+    @Autowired
+    private BroadcastService broadcastService;
     @Autowired
     private ProgramService programService;
     @Autowired
@@ -530,6 +534,33 @@ public class UserRestController {
         } catch (Exception e) {
             auditLogger.info("User could not be updated", e);
             return new ResponseEntity(new ResponseCode("static.message.updateFailed"), HttpStatus.INTERNAL_SERVER_ERROR); // 500
+        }
+    }
+
+    @PostMapping(value = "/user/activateAutoInactivatedUser/{userId}")
+    @Operation(
+            summary = "Activate auto-inactivated user",
+            description = "Activate auto-inactivated user account"
+    )
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "200", description = "Returns a success code if the operation was successful")
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "403", description = "Access denied")
+    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "500", description = "Internal error while activating the user")
+    public ResponseEntity activateAutoInactivatedUser(@PathVariable("userId") int userId, Authentication auth, HttpServletRequest request) {
+        try {
+            CustomUserDetails curUser = this.userService.getCustomUserByUserIdForApi(((CustomUserDetails) auth.getPrincipal()).getUserId(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getMethod(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getRequestURI());
+            auditLogger.info("Going to activate auto-inactivated User ID " + userId, request.getRemoteAddr(), curUser.getUsername());
+            int row = this.userService.activateAutoInactivatedUser(userId, curUser);
+            if (row > 0) {
+                return new ResponseEntity(new ResponseCode("static.message.updateSuccess"), HttpStatus.OK);
+            } else {
+                return new ResponseEntity(new ResponseCode("static.message.updateFailed"), HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        } catch (AccessControlFailedException acfe) {
+            auditLogger.error(acfe.getMessage());
+            return new ResponseEntity(new ResponseCode("static.message.aclFailed"), HttpStatus.FORBIDDEN);
+        } catch (Exception e) {
+            auditLogger.info("User could not be activated", e);
+            return new ResponseEntity(new ResponseCode("static.message.updateFailed"), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -991,5 +1022,71 @@ public class UserRestController {
             return new ResponseEntity(new ResponseCode("static.message.user.languageChangeError"), HttpStatus.INTERNAL_SERVER_ERROR);
         }
 
+    }
+
+    /**
+     * Get user notification preferences
+     *
+     * @param auth
+     * @return
+     */
+    @GetMapping(value = "/user/notificationPreference")
+    @Operation(
+            summary = "Get user notification preferences",
+            description = "Get notification preferences for the logged in user"
+    )
+    public ResponseEntity getUserNotificationPreferences(Authentication auth) {
+        try {
+            CustomUserDetails curUser = this.userService.getCustomUserByUserIdForApi(((CustomUserDetails) auth.getPrincipal()).getUserId(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getMethod(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getRequestURI());
+            return new ResponseEntity(this.broadcastService.getNotificationPreferences(curUser), HttpStatus.OK);
+        } catch (Exception e) {
+            logger.error("Could not get notification preferences", e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Get user notification preferences by userId (for Admin view)
+     *
+     * @param targetUserId
+     * @param auth
+     * @return
+     */
+    @GetMapping(value = "/user/notificationPreference/{userId}")
+    @Operation(
+            summary = "Get user notification preferences by userId",
+            description = "Get notification preferences for the specified user"
+    )
+    public ResponseEntity getUserNotificationPreferencesByUserId(@PathVariable("userId") int targetUserId, Authentication auth) {
+        try {
+            CustomUserDetails curUser = this.userService.getCustomUserByUserIdForApi(((CustomUserDetails) auth.getPrincipal()).getUserId(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getMethod(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getRequestURI());
+            return new ResponseEntity(this.broadcastService.getNotificationPreferencesByUserId(targetUserId), HttpStatus.OK);
+        } catch (Exception e) {
+            logger.error("Could not get notification preferences for user " + targetUserId, e);
+            return new ResponseEntity(new ResponseCode("static.message.listFailed"), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Update user notification preferences
+     *
+     * @param preferences
+     * @param auth
+     * @return
+     */
+    @PostMapping(value = "/user/notificationPreference")
+    @Operation(
+            summary = "Update user notification preferences",
+            description = "Update notification preferences for the logged in user"
+    )
+    public ResponseEntity updateUserNotificationPreferences(@RequestBody List<UserNotificationPreference> preferences, Authentication auth) {
+        try {
+            CustomUserDetails curUser = this.userService.getCustomUserByUserIdForApi(((CustomUserDetails) auth.getPrincipal()).getUserId(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getMethod(), ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest().getRequestURI());
+            this.broadcastService.saveNotificationPreferences(preferences, curUser);
+            return new ResponseEntity("", HttpStatus.OK);
+        } catch (Exception e) {
+            logger.error("Could not update notification preferences", e);
+            return new ResponseEntity(new ResponseCode("static.message.user.languageChangeError"), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 }
