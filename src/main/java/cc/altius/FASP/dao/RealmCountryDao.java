@@ -38,6 +38,8 @@ public interface RealmCountryDao {
     public List<RealmCountryPlanningUnit> getPlanningUnitListForRealmCountryId(int realmCountryId, boolean active, CustomUserDetails curUser);
 
     public List<RealmCountryPlanningUnit> getRealmCountryPlanningUnitListForProgramList(String[] programIds, CustomUserDetails curUser);
+    
+    public RealmCountryPlanningUnit getRealmCountryPlanningUnitById(int realmCountryPlanningUnitId, CustomUserDetails curUser);
 
     public int savePlanningUnitForCountry(RealmCountryPlanningUnit[] realmCountryPlanningUnits, CustomUserDetails curUser) throws CouldNotSaveException;
 

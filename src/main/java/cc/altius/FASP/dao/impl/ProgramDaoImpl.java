@@ -283,7 +283,7 @@ public class ProgramDaoImpl implements ProgramDao {
         Date curDate = DateUtils.getCurrentDateObject(DateUtils.EST);
         int labelId = this.labelDao.addLabel(p.getLabel(), LabelConstants.RM_PROGRAM, curUser.getUserId());
         SimpleJdbcInsert si;
-        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN) {
+        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN || p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE) {
             si = new SimpleJdbcInsert(dataSource).withTableName("rm_program").usingColumns("PROGRAM_TYPE_ID", "REALM_ID", "REALM_COUNTRY_ID", "ORGANISATION_ID", "PROGRAM_CODE", "LABEL_ID", "PROGRAM_MANAGER_USER_ID", "PROGRAM_NOTES", "AIR_FREIGHT_PERC", "SEA_FREIGHT_PERC", "ROAD_FREIGHT_PERC", "PLANNED_TO_SUBMITTED_LEAD_TIME", "SUBMITTED_TO_APPROVED_LEAD_TIME", "APPROVED_TO_SHIPPED_LEAD_TIME", "SHIPPED_TO_ARRIVED_BY_SEA_LEAD_TIME", "SHIPPED_TO_ARRIVED_BY_AIR_LEAD_TIME", "SHIPPED_TO_ARRIVED_BY_ROAD_LEAD_TIME", "ARRIVED_TO_DELIVERED_LEAD_TIME", "NO_OF_MONTHS_IN_PAST_FOR_BOTTOM_DASHBOARD", "NO_OF_MONTHS_IN_FUTURE_FOR_BOTTOM_DASHBOARD", "CURRENT_VERSION_ID", "ACTIVE", "CREATED_BY", "CREATED_DATE", "LAST_MODIFIED_BY", "LAST_MODIFIED_DATE").usingGeneratedKeyColumns("PROGRAM_ID");
         } else {
             si = new SimpleJdbcInsert(dataSource).withTableName("rm_program").usingColumns("PROGRAM_TYPE_ID", "REALM_ID", "REALM_COUNTRY_ID", "ORGANISATION_ID", "PROGRAM_CODE", "LABEL_ID", "PROGRAM_MANAGER_USER_ID", "PROGRAM_NOTES", "CURRENT_VERSION_ID", "ACTIVE", "CREATED_BY", "CREATED_DATE", "LAST_MODIFIED_BY", "LAST_MODIFIED_DATE").usingGeneratedKeyColumns("PROGRAM_ID");
@@ -295,7 +295,7 @@ public class ProgramDaoImpl implements ProgramDao {
         params.put("LABEL_ID", labelId);
         params.put("PROGRAM_MANAGER_USER_ID", p.getProgramManager().getUserId());
         params.put("PROGRAM_NOTES", p.getProgramNotes());
-        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN) {
+        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN || p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE) {
             params.put("AIR_FREIGHT_PERC", p.getAirFreightPerc());
             params.put("SEA_FREIGHT_PERC", p.getSeaFreightPerc());
             params.put("ROAD_FREIGHT_PERC", p.getRoadFreightPerc());
@@ -348,7 +348,7 @@ public class ProgramDaoImpl implements ProgramDao {
         si.executeBatch(paramList);
 
         // Add Procurement Agent list
-        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN) {
+        if (p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN || p.getProgramTypeId() == GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE) {
             paramList = null;
             si = null;
             si = new SimpleJdbcInsert(this.dataSource).withTableName("rm_program_procurement_agent");
@@ -609,7 +609,7 @@ public class ProgramDaoImpl implements ProgramDao {
                 sqlStringBuilder = new StringBuilder(this.sqlDatasetListString);
                 break;
             case GlobalConstants.PROGRAM_TYPE_SUPPLY_PLAN_TEMPLATE:
-                sqlStringBuilder = new StringBuilder(this.sqlDatasetListString);
+                sqlStringBuilder = new StringBuilder(this.sqlProgramTemplateListString);
                 break;
         }
         Map<String, Object> params = new HashMap<>();

@@ -6,27 +6,25 @@
  * Author:  akil
  * Created: Dec 9, 2026
  */
-
 SET SESSION group_concat_max_len = 1000000;
 SET @programId = 2175; -- 2009
 SELECT * FROM vw_program p where p.PROGRAM_ID=@programId;
 SELECT * FROM rm_program_planning_unit ppu where ppu.PROGRAM_ID=@programTemplateId;
 SET @versionId = 138; -- 56;
 SET @programTemplateName = "Angola PRH - Template";
-SET @programTemplateCode = "ANG-PRH-TMPL-01";
+SET @programTemplateCode = "ANG-PRH-TMPL-02";
 SET @programTemplateManagerUserId = 2;
 SET @userId = 2;
 SET @curTime = now();
 SET @planningUnitIds = "1353,6460"; -- "2478,3066,6886";
 SELECT p.REALM_COUNTRY_ID into @realmCountryId FROM vw_program p where p.PROGRAM_ID=@programId;
 SELECT GROUP_CONCAT(rcpu.REALM_COUNTRY_PLANNING_UNIT_ID) INTO @realmCountryPlanningUnitIds FROM rm_realm_country_planning_unit rcpu WHERE FIND_IN_SET(rcpu.PLANNING_UNIT_ID, @planningUnitIds) AND rcpu.REALM_COUNTRY_ID=@realmCountryId;
-
+SELECT @programId, @versionId, @programTemplateName, @programTemplateCode, @programTemplateManagerUserId, @userId, @curTime, @planningUnitIds, @realmCountryId, @realmCountryPlanningUnitIds;
 -- Label
 INSERT INTO ap_label VALUES (null, @programTemplateName, null, null, null, @userId, @curTime, @userId, @curTime, 18);
 SELECT LAST_INSERT_ID() INTO @programTemplateLabelId;
 -- Check
 -- SELECT * FROM ap_label l where l.LABEL_ID = @programTemplateLabelId;
-
 -- Program
 INSERT INTO `rm_program`  
 	(   
@@ -130,8 +128,9 @@ FROM rm_batch_info b where b.PROGRAM_ID=@programId AND FIND_IN_SET(b.PLANNING_UN
 
 -- Budgets
 -- Still need to insert and update the new LabelIds for the Budgets
-CALL create_budgets_for_template_program(@programTemplateId, @programId, @userId, @curTime);
--- SELECT b.* FROM rm_budget_program bp LEFT JOIN rm_budget b ON bp.BUDGET_ID=b.BUDGET_ID WHERE bp.PROGRAM_ID=@programTemplateId;
+
+INSERT INTO rm_budget_program 
+SELECT null, bp.BUDGET_ID, @programTemplateId FROM rm_budget_program bp WHERE bp.PROGRAM_ID=@programId;
 
 -- Consumption
 INSERT INTO rm_consumption 
@@ -212,8 +211,6 @@ LEFT JOIN rm_batch_inventory bi2 ON bi.BATCH_INVENTORY_ID=bi2.TMP_ID
 LEFT JOIN rm_batch_inventory_trans bt ON tb.BATCH_INVENTORY_ID=bt.BATCH_INVENTORY_ID AND tb.MAX_VERSION_ID=bt.VERSION_ID
 LEFT JOIN rm_batch_info b ON b.TMP_ID=bt.BATCH_ID;
 
-
-
 -- Shipment
 -- Make sure that there are no Parent Shipments
 INSERT INTO rm_shipment
@@ -239,8 +236,9 @@ SELECT
     null, st.AUTO_GENERATED_FREIGHT
 FROM rm_shipment s 
 LEFT JOIN rm_shipment_trans st ON st.SHIPMENT_ID=SUBSTRING_INDEX(TMP_ID, '~', 1) AND st.VERSION_ID=SUBSTRING_INDEX(TMP_ID, '~', -1)
-LEFT JOIN rm_budget b ON st.BUDGET_ID=b.TMP_ID
+LEFT JOIN rm_budget b ON st.BUDGET_ID=b.BUDGET_ID
 WHERE s.PROGRAM_ID=@programTemplateId;
+SELECT * FROM rm_shipment s LEFT JOIN rm_shipment_trans st ON s.SHIPMENT_ID=st.SHIPMENT_ID WHERE s.PROGRAM_ID=@programTemplateId;
 
 -- Shipment Trans Batch Info
 INSERT INTO rm_shipment_trans_batch_info
@@ -262,8 +260,9 @@ SELECT
     spbq.EXPIRED_STOCK, spbq.EXPIRED_STOCK_WPS, spbq.EXPIRED_STOCK_WTBDPS, spbq.CALCULATED_CONSUMPTION, spbq.CALCULATED_CONSUMPTION_WPS, 
     spbq.CALCULATED_CONSUMPTION_WTBDPS, spbq.CLOSING_BALANCE, spbq.CLOSING_BALANCE_WPS, spbq.CLOSING_BALANCE_WTBDPS
 FROM rm_supply_plan_batch_qty spbq 
-LEFT JOIN rm_batch_info b ON spbq.BATCH_ID=b.TMP_ID
+LEFT JOIN rm_batch_info b ON spbq.BATCH_ID=b.TMP_ID AND b.PROGRAM_ID=@programTemplateId
 WHERE spbq.PROGRAM_ID=@programId and spbq.VERSION_ID=@versionId and FIND_IN_SET(spbq.PLANNING_UNIT_ID,@planningUnitIds);
+
 
 INSERT INTO rm_supply_plan_amc
 SELECT 
@@ -280,5 +279,4 @@ SELECT
     spa.NATIONAL_ADJUSTMENT_WPS, spa.NATIONAL_ADJUSTMENT_WTBDPS
 FROM rm_supply_plan_amc spa
 WHERE spa.PROGRAM_ID=@programId and spa.VERSION_ID=@versionId and FIND_IN_SET(spa.PLANNING_UNIT_ID,@planningUnitIds);
-UPDATE rm_budget b set b.TMP_ID=null;
 SET SESSION group_concat_max_len = 1024;

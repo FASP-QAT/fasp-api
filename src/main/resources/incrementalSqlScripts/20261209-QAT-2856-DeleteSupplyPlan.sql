@@ -9,7 +9,8 @@
 
 -- Delete a Program
 -- SELECT * FROM vw_template_program;
-SET @programId = 3235;
+SELECT * FROM rm_program p where p.CREATED_DATE>='2026-12-20';
+SET @programId = 3293;
 SET SESSION group_concat_max_len = 1000000;
 DELETE FROM rm_program_region pr where pr.PROGRAM_ID=@programId;
 DELETE FROM rm_program_health_area p where p.PROGRAM_ID=@programId;
@@ -30,7 +31,7 @@ DELETE ct.* FROM rm_shipment c LEFT JOIN rm_shipment_trans ct ON c.SHIPMENT_ID=c
 DELETE c.* FROM rm_shipment c where c.PROGRAM_ID=@programId;
 DELETE spbq.* FROM rm_supply_plan_batch_qty spbq WHERE spbq.PROGRAM_ID=@programId;
 DELETE sp.* FROM rm_supply_plan_amc sp WHERE sp.PROGRAM_ID=@programId;
-DELETE bt.* FROM rm_batch_inventory b LEFT JOIN rm_batch_inventory_trans bt ON b.BATCH_INVENTORY_ID=bt.BATCH_INVENTORY_ID WHERE b.PROGRAM_ID=@programId;
+DELETE bt.* FROM rm_batch_inventory_trans bt LEFT JOIN rm_batch_info bi ON bt.BATCH_ID=bi.BATCH_ID WHERE bi.PROGRAM_ID=@programId;
 DELETE b.* FROM rm_batch_inventory b WHERE b.PROGRAM_ID=@programId;
 DELETE bi.* FROM rm_batch_info bi where bi.PROGRAM_ID=@programId;
 SELECT p.REALM_COUNTRY_ID into @rcId FROM rm_program p where p.PROGRAM_ID=@programId;

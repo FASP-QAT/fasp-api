@@ -377,6 +377,76 @@ DELIMITER ;
 ;
 
 
+CREATE DEFINER=`faspUser`@`localhost` PROCEDURE `create_budgets_for_program`(VAR_PROGRAM_ID INT, VAR_PROGRAM_TEMPLATE_ID INT, VAR_CREATED_BY INT, VAR_CREATED_DATE DATETIME, VAR_OFFSET_MONTHS INT)
+BEGIN
+
+    DECLARE VAR_FINISHED INTEGER DEFAULT 0;
+    DECLARE VAR_OLD_BUDGET_ID INTEGER DEFAULT null;
+    DECLARE VAR_NEW_BUDGET_ID INTEGER DEFAULT null;
+    DECLARE VAR_NEW_BUDGET_CODE VARCHAR(30) DEFAULT null;
+    DECLARE VAR_NEW_BUDGET_NAME VARCHAR(100) DEFAULT null;
+
+    DEClARE curBudget CURSOR FOR 
+        SELECT tb.OLD_BUDGET_ID, tb.NEW_BUDGET_ID, tb.NEW_BUDGET_CODE, tb.NEW_BUDGET_NAME FROM tmp_program_template_budget tb WHERE tb.PROGRAM_TEMPLATE_ID=VAR_PROGRAM_TEMPLATE_ID AND tb.PROGRAM_ID=VAR_PROGRAM_ID;
+	
+    DECLARE CONTINUE HANDLER 
+        FOR NOT FOUND SET VAR_FINISHED = 1;
+	
+    SET @varProgramId = VAR_PROGRAM_ID;
+    SET @varProgramTemplateId = VAR_PROGRAM_TEMPLATE_ID;
+    SET @varUserId = VAR_CREATED_BY;
+    SET @varCurTime = VAR_CREATED_DATE;
+    SET @varOffsetMonths = VAR_OFFSET_MONTHS;
+    
+    OPEN curBudget;
+    getBudgetList: LOOP
+	FETCH curBudget INTO VAR_OLD_BUDGET_ID, VAR_NEW_BUDGET_ID, VAR_NEW_BUDGET_CODE, VAR_NEW_BUDGET_NAME;
+	IF VAR_FINISHED = 1 THEN 
+            LEAVE getBudgetList;
+	END IF;
+
+	INSERT INTO log VALUES (null, now(), CONCAT("Starting loop for ",VAR_OLD_BUDGET_ID)); 
+        
+        IF VAR_NEW_BUDGET_ID IS NULL THEN
+            -- Create the Budget 
+            INSERT INTO ap_label SELECT null, VAR_NEW_BUDGET_NAME, null, null, null, @varUserId, @varCurTime, @varUserId, @varCurTime, 14;
+            SELECT LAST_INSERT_ID() INTO @varNewBudgetLabelId; 
+        
+            INSERT INTO log VALUES (null, now(), CONCAT("Label created ",@varNewBudgetLabelId));
+        
+            INSERT INTO rm_budget 
+                SELECT 
+                    null, VAR_NEW_BUDGET_CODE, b.REALM_ID, tfs.NEW_FUNDING_SOURCE_ID, @varNewBudgetLabelId, 
+                    b.CURRENCY_ID, b.BUDGET_AMT, b.CONVERSION_RATE_TO_USD, DATE_ADD(b.START_DATE, INTERVAL @varOffsetMonths MONTH), DATE_ADD(b.STOP_DATE, INTERVAL @varOffsetMonths MONTH), b.NOTES, b.ACTIVE, @varUserId, @varCurTime, @varUserId, @varCurTime, b.BUDGET_ID
+                FROM rm_budget b 
+                LEFT JOIN tmp_program_template_funding_source tfs ON b.FUNDING_SOURCE_ID=tfs.OLD_FUNDING_SOURCE_ID AND tfs.PROGRAM_ID=@varProgramId
+                WHERE b.BUDGET_ID=VAR_OLD_BUDGET_ID;
+            SELECT LAST_INSERT_ID() INTO @varNewBudgetId; 
+        
+            INSERT INTO log VALUES (null, now(), CONCAT("Budget created ",@varNewBudgetId));
+        
+            INSERT INTO rm_budget_program VALUES (null, @varNewBudgetId, @varProgramId);
+        
+            INSERT INTO log VALUES (null, now(), CONCAT("Inserted into Budget-Program (",@varNewBudgetId,",",@varProgramId,")"));
+
+            -- Update the tmp_program_template with the new BudgetId
+            UPDATE tmp_program_template_budget tb SET tb.NEW_BUDGET_ID=@varNewBudgetId WHERE tb.OLD_BUDGET_ID=VAR_OLD_BUDGET_ID AND tb.PROGRAM_ID=@varProgramId;
+
+            INSERT INTO log VALUES (null, now(), CONCAT("Updated the tmp_program_template_budget table with new BudgetId");
+        ELSE
+            INSERT INTO rm_budget_program VALUES (null, VAR_NEW_BUDGET_ID, @varProgramId);
+            
+            INSERT INTO log VALUES (null, now(), "Budget exists so only insering into Budget-Program");
+            
+            INSERT INTO log VALUES (null, now(), CONCAT("Inserted into Budget-Program (",VAR_NEW_BUDGET_ID,",",@varProgramId,")"));
+        END IF;
+    END LOOP getBudgetList;
+
+END
+
+
+
+
 -- #############################################################################
 -- Run Once --
 -- #############################################################################
@@ -385,7 +455,85 @@ SELECT LAST_INSERT_ID() into @labelId;
 INSERT INTO us_business_function VALUES ('ROLE_BF_TEMPLATE_PROGRAM', @labelId, 1, now(), 1, now());
 INSERT INTO us_role_business_function VALUES (null, 'ROLE_INTERNAL_USER', 'ROLE_BF_TEMPLATE_PROGRAM', 1, now(), 1, now());
 INSERT INTO us_role_business_function VALUES (null, 'ROLE_REALM_ADMIN', 'ROLE_BF_TEMPLATE_PROGRAM', 1, now(), 1, now());
-INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/loadTemplateProgram', 'ROLE_BF_TEMPLATE_PROGRAM');
+INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/loadTemplateProgram', 'ROLE_BF_TEMPLATE_PROGRAM');  
 INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/templateProgram', 'ROLE_BF_TEMPLATE_PROGRAM');
 INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/programTemplateData/programId/**', 'ROLE_BF_TEMPLATE_PROGRAM');
+-- Part 2
+DELETE s.* FROM `ap_security` s WHERE s.BF='ROLE_BF_TEMPLATE_PROGRAM';
+INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/supplyPlanTemplate', 'ROLE_BF_TEMPLATE_PROGRAM');
+INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('2', '/api/supplyPlanTemplate/clone', 'ROLE_BF_TEMPLATE_PROGRAM');
+INSERT INTO `fasp`.`ap_security` (`METHOD`, `URL`, `BF`) VALUES ('1', '/api/supplyPlanTemplate/loadProgram', 'ROLE_BF_TEMPLATE_PROGRAM');
+-- #############################################################################
+
+
+-- #############################################################################
+-- Template to Program
+-- Run once scripts
+-- #############################################################################
+
+DROP TABLE IF EXISTS `tmp_program_template_health_area`;
+
+DROP TABLE IF EXISTS `tmp_program_template_budget`;
+CREATE TABLE `tmp_program_template_budget` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_BUDGET_ID` int unsigned NOT NULL,
+  `NEW_BUDGET_ID` int unsigned DEFAULT NULL,
+  `NEW_BUDGET_CODE` varchar(30) DEFAULT NULL,
+  `NEW_BUDGET_NAME` varchar(100) DEFAULT NULL,
+  `NEW_FUNDING_SOURCE_ID` int unsigned DEFAULT NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_BUDGET_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;  
+
+ALTER TABLE `fasp`.`tmp_program_template_budget` DROP COLUMN `NEW_FUNDING_SOURCE_ID`;
+
+
+DROP TABLE IF EXISTS `tmp_program_template_funding_source`;
+CREATE TABLE `tmp_program_template_funding_source` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_FUNDING_SOURCE_ID` int unsigned NOT NULL,
+  `NEW_FUNDING_SOURCE_ID` int unsigned NOT NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_FUNDING_SOURCE_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+DROP TABLE IF EXISTS `tmp_program_template_procurement_agent`;
+CREATE TABLE `tmp_program_template_procurement_agent` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_PROCUREMENT_AGENT_ID` int unsigned NOT NULL,
+  `NEW_PROCUREMENT_AGENT_ID` int unsigned NOT NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_PROCUREMENT_AGENT_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+DROP TABLE IF EXISTS `tmp_program_template_planning_unit`;
+CREATE TABLE `tmp_program_template_planning_unit` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_PLANNING_UNIT_ID` int unsigned NOT NULL,
+  `NEW_PLANNING_UNIT_ID` int unsigned NOT NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_PLANNING_UNIT_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+DROP TABLE IF EXISTS `tmp_program_template_realm_country_planning_unit`;
+CREATE TABLE `tmp_program_template_realm_country_planning_unit` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_PLANNING_UNIT_ID` int unsigned NOT NULL,
+  `OLD_RCPU_ID` int unsigned NOT NULL,
+  `NEW_RCPU_ID` int unsigned NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_PLANNING_UNIT_ID`,`OLD_RCPU_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+DROP TABLE IF EXISTS `tmp_program_template_realm_region`;
+CREATE TABLE `tmp_program_template_region` (
+  `PROGRAM_ID` int unsigned NOT NULL,
+  `PROGRAM_TEMPLATE_ID` int unsigned NOT NULL,
+  `OLD_REGION_ID` int unsigned NOT NULL,
+  `NEW_REGION_ID` int unsigned NOT NULL,
+  PRIMARY KEY (`PROGRAM_ID`,`OLD_REGION_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+ALTER TABLE `fasp`.`rm_batch_inventory` CHANGE COLUMN `TMP_ID` `TMP_ID` VARCHAR(20) NULL DEFAULT NULL ;
+
 -- #############################################################################

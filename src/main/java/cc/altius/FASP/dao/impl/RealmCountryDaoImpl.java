@@ -267,6 +267,14 @@ public class RealmCountryDaoImpl implements RealmCountryDao {
         sqlStringBuilder.append(" GROUP BY rcpu.REALM_COUNTRY_PLANNING_UNIT_ID");
         return this.namedParameterJdbcTemplate.query(sqlStringBuilder.toString(), params, new RealmCountryPlanningUnitRowMapper());
     }
+    
+    @Override
+    public RealmCountryPlanningUnit getRealmCountryPlanningUnitById(int realmCountryPlanningUnitId, CustomUserDetails curUser) {
+        StringBuilder sqlStringBuilder = new StringBuilder(this.sqlListStringForRealmCountryPlanningUnit).append(" AND rcpu.REALM_COUNTRY_PLANNING_UNIT_ID=:rcpuId");
+        Map<String, Object> params = new HashMap<>();
+        params.put("rcpuId", realmCountryPlanningUnitId);
+        return this.namedParameterJdbcTemplate.queryForObject(sqlStringBuilder.toString(), params, new RealmCountryPlanningUnitRowMapper());
+    }
 
     public String getProgramIdString(String[] programIds) {
         if (programIds == null) {
