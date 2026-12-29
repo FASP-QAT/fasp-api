@@ -115,9 +115,9 @@ public class JWTWebSecurityConfig {
                                 "/api/programData/gfpvan/**",
                                 "/api/user/runInactivityChecks",
                                 "/api/user/runInactivityChecks/**",
-                                "/api/test/**",
                                 "/api/application/backup-status"
                         ).permitAll()
+                        .requestMatchers("/api/test/**").denyAll()
                 );
         for (SecurityRequestMatcher security : this.userService.getSecurityList()) {
             buildRequestMatcher(http, security);
