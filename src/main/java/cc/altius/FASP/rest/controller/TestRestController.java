@@ -153,21 +153,21 @@ public class TestRestController {
         }
     }
 
-    @GetMapping(path = "/buildSecurity")
-    @Operation(
-            summary = "Build security",
-            description = "Build security"
-    )
-    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = String.class)), responseCode = "200", description = "Returns the build security result")
-    @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "500", description = "Internal error while building security")
-    public String buildSecurity() {
-        int fail = this.aclService.buildSecurity();
-        if (fail == 0) {
-            return "Completed build";
-        } else {
-            return "Build failed for " + fail + " cases";
-        }
-    }
+    // @GetMapping(path = "/buildSecurity")
+    // @Operation(
+    //         summary = "Build security",
+    //         description = "Build security"
+    // )
+    // @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = String.class)), responseCode = "200", description = "Returns the build security result")
+    // @ApiResponse(content = @Content(mediaType = "text/json", schema = @Schema(implementation = ResponseCode.class)), responseCode = "500", description = "Internal error while building security")
+    // public String buildSecurity() {
+    //     int fail = this.aclService.buildSecurity();
+    //     if (fail == 0) {
+    //         return "Completed build";
+    //     } else {
+    //         return "Build failed for " + fail + " cases";
+    //     }
+    // }
 
     @GetMapping(path = "/sendTestEmail/{emailerId}")
     @Operation(

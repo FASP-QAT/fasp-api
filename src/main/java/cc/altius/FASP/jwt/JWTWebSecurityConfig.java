@@ -81,16 +81,14 @@ public class JWTWebSecurityConfig {
                         .requestMatchers(HttpMethod.GET, refreshPath).permitAll()
                         .requestMatchers(HttpMethod.GET, "/").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
-                        .requestMatchers("/v3/api-docs.yaml").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/swagger-ui.html").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").denyAll()
+                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/**", "/actuator**").denyAll()
+                        .requestMatchers("/api/test/buildSecurity").denyAll()
+                        .requestMatchers("/api/test/**").authenticated()
                         .requestMatchers(
                                 "/error",
                                 "/api/logout",
-                                "/actuator/**",
-                                "/actuator**",
-                                "/actuator/info",
                                 "/favicon.ico**",
                                 "/browser**",
                                 "/file**",
@@ -115,7 +113,6 @@ public class JWTWebSecurityConfig {
                                 "/api/programData/gfpvan/**",
                                 "/api/user/runInactivityChecks",
                                 "/api/user/runInactivityChecks/**",
-                                "/api/test/**",
                                 "/api/application/backup-status"
                         ).permitAll()
                 );
